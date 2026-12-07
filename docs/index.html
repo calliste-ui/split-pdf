@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Split PDF</title>
+<meta name="description" content="Vos PDF ne quittent pas votre ordinateur. Découpez, réorganisez, corrigez et numérotez-les directement dans votre navigateur. Prise en main, gestes courants et fonctionnement détaillé.">
+<meta property="og:title" content="Split PDF">
+<meta property="og:description" content="Vos PDF ne quittent pas votre ordinateur.">
+<meta property="og:type" content="website">
+<!-- L'icône de l'onglet. Le SVG pour les navigateurs qui le lisent, le PNG
+     pour les autres, les deux dans la variante petite du logo, dont la coupe
+     se voit encore à 16 px. Fabriqués par logo/fabriquer-logo.swift. -->
+<link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="images/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="images/icone-ecran-accueil.png">
+<script>document.documentElement.className += " js";</script>
+<style>
+/* ----------------------------------------------------------------
+   La vitrine, sur le modèle des pages produit d'Apple : une idée par
+   écran, un titre très grand, une phrase, et l'application réelle.
+
+   Les images et la vidéo sont de vraies captures de l'application, faites
+   sur deux documents de démonstration fictifs (dossier demos/). Elles sont
+   dans images/, à côté de cette page : les deux se publient ensemble.
+
+   Couleurs : celles de l'application, en clair et en sombre. Une
+   exception, --cta : le bouton garde le bleu foncé en sombre, où le
+   bleu clair de l'appli porterait mal du texte blanc.
+
+   Formes : boutons en pilule, tuiles à 28 px, écrans à 14 px.
+
+   Mouvement : une seule courbe, amortie et sans rebond. Chaque bloc
+   arrive une fois ; seule la vidéo d'ouverture tourne en boucle.
+
+   Depuis le 7 décembre 2026, la documentation est sur cette page, à la
+   suite de la vitrine (elle vivait dans documentation.html), et le site
+   ne renvoie plus vers l'application.
+   ---------------------------------------------------------------- */
+:root {
+  color-scheme: light dark;
+  --bg1:#ffffff; --bg2:#f5f5f7;
+  --card-brd:#e8e8ed;
+  --text:#1d1d1f; --muted:#6e6e73;
+  --accent:#0071e3; --accent2:#0077ed; --cta:#0071e3;
+  --ombre-ecran:0 0 0 1px rgba(0,0,0,.06), 0 20px 50px rgba(0,0,0,.13);
+  --tuile:28px;
+  --amorti:cubic-bezier(.16,1,.3,1);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg1:#000000; --bg2:#161617;
+    --card-brd:#2c2c2e; --text:#f5f5f7; --muted:#a1a1a6;
+    --accent:#2997ff; --accent2:#409cff; --cta:#0071e3;
+    --ombre-ecran:0 0 0 1px rgba(255,255,255,.08), 0 24px 60px rgba(0,0,0,.6);
+  }
+}
+
+* { box-sizing:border-box; margin:0; padding:0; }
+html { scroll-behavior:smooth; }
+body {
+  font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  -webkit-font-smoothing:antialiased; -moz-osx-font-smoothing:grayscale;
+  color:var(--text); background:var(--bg1); line-height:1.47;
+  letter-spacing:-.01em;
+}
+.large { width:100%; max-width:1080px; margin:0 auto; padding:0 22px; }
+img, video { display:block; max-width:100%; }
+
+/* ------------------------------ La barre ------------------------------
+   Fine, translucide, collée en haut : le contenu défile dessous. */
+header {
+  position:sticky; top:0; z-index:20; height:52px;
+  background:color-mix(in srgb, var(--bg1) 78%, transparent);
+  backdrop-filter:saturate(180%) blur(20px);
+  -webkit-backdrop-filter:saturate(180%) blur(20px);
+  border-bottom:1px solid color-mix(in srgb, var(--card-brd) 70%, transparent);
+}
+header .large { height:100%; display:flex; align-items:center; justify-content:space-between; gap:20px; }
+.marque {
+  display:inline-flex; align-items:center; gap:9px;
+  font-size:1rem; font-weight:600; letter-spacing:-.02em; text-decoration:none; color:inherit;
+}
+/* Le logo : le carré dont le coin s'est détaché, en deux bleus. La
+   variante petite, à l'écart élargi, pour que la coupe se lise à 22 px. */
+.signe { width:22px; height:22px; flex:none; }
+.signe .p1 { fill:var(--accent); stroke:var(--accent); }
+.signe .p2 { fill:#9cc8ff; stroke:#9cc8ff; }
+.nav-liens { display:flex; align-items:center; gap:28px; }
+.nav-liens a { color:var(--muted); text-decoration:none; font-size:.8125rem; letter-spacing:0; transition:color .2s; }
+.nav-liens a:hover { color:var(--text); }
+@media (max-width:640px) { .nav-liens a.replie { display:none; } }
+
+/* ------------------------------ Les gestes ------------------------------
+   Le bouton s'enfonce à l'appui, pas au relâcher. */
+.pilule {
+  display:inline-flex; align-items:center; justify-content:center;
+  font:inherit; font-size:1.0625rem; font-weight:400; letter-spacing:-.01em;
+  white-space:nowrap; text-decoration:none; cursor:pointer; border:none;
+  padding:12px 24px; border-radius:980px;
+  background:var(--cta); color:#fff !important;
+  transition:background .2s, transform .1s ease-out;
+}
+.pilule:hover { background:var(--accent2); }
+.pilule:active { transform:scale(.96); }
+.pilule:focus-visible, .lien:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+.pilule.mini { font-size:.75rem; padding:5px 12px; }
+.lien { color:var(--accent); text-decoration:none; font-size:1.0625rem; white-space:nowrap; }
+.lien:hover { text-decoration:underline; }
+.lien span { display:inline-block; margin-left:3px; transition:transform .3s var(--amorti); }
+.lien:hover span { transform:translateX(3px); }
+.gestes { display:flex; align-items:center; justify-content:center; gap:30px; flex-wrap:wrap; }
+
+h1, h2, h3 { font-weight:700; }
+
+/* ------------------------------ L'ouverture ------------------------------ */
+.ouverture { text-align:center; padding:84px 0 0; }
+.ouverture .icone { margin:0 auto 16px; filter:drop-shadow(0 8px 18px rgba(0,96,208,.22)); }
+.produit { font-size:1.3125rem; font-weight:600; letter-spacing:-.015em; color:var(--muted); }
+.ouverture h1 {
+  margin-top:8px;
+  font-size:clamp(2.75rem, 7vw, 5rem); line-height:1.04; letter-spacing:-.04em;
+}
+.ouverture .sous {
+  margin:18px auto 0; max-width:30ch;
+  font-size:clamp(1.1875rem, 2vw, 1.5rem); line-height:1.3; color:var(--muted); letter-spacing:-.015em;
+}
+.ouverture .gestes { margin-top:30px; }
+
+/* L'arrivée : le nom, le titre, la phrase et les boutons montent l'un
+   après l'autre, dans l'ordre où on les lit. Puis la vidéo se pose. */
+.js .entre { animation:entre 1.1s var(--amorti) both; animation-delay:calc(var(--i) * 90ms + 80ms); }
+@keyframes entre { from { opacity:0; transform:translateY(22px); } to { opacity:1; transform:none; } }
+
+/* --------------------------- La vidéo d'ouverture ---------------------------
+   L'application réelle, enregistrée à l'écran : un document déposé, ses
+   pages qui arrivent, une page déplacée. 11,5 s, 1,3 Mo, en H.264 pour que
+   tous les navigateurs la lisent. Elle s'efface en fin de tour et revient
+   au début, pour que la boucle ne saute pas d'une image à l'autre.
+   ---------------------------------------------------------------- */
+.video-bloc { max-width:980px; margin:58px auto 0; padding:0 22px; }
+.video-cadre {
+  position:relative; overflow:hidden; border-radius:18px;
+  aspect-ratio:1440 / 1044; background:var(--bg2); box-shadow:var(--ombre-ecran);
+}
+.video-cadre video { width:100%; height:100%; object-fit:cover; transition:opacity .45s ease; }
+.video-cadre video.fondu { opacity:0; }
+.js .video-cadre { animation:pose 1.4s var(--amorti) .42s both; }
+@keyframes pose { from { opacity:0; transform:translateY(40px) scale(.97); } to { opacity:1; transform:none; } }
+.video-bloc .note { margin-top:16px; text-align:center; font-size:.8125rem; color:var(--muted); }
+
+/* ------------------------------ Le chiffre ------------------------------
+   Une seule affirmation, écrite en très grand : c'est l'argument que les
+   services en ligne ne peuvent pas reprendre. Le zéro se matérialise, du
+   flou vers le net, puis la phrase qui le lit arrive dessous. */
+.chiffre { text-align:center; padding:150px 0 140px; }
+.chiffre .zero {
+  display:block; font-size:clamp(8rem, 22vw, 13.5rem); font-weight:700;
+  line-height:.9; letter-spacing:-.06em; color:var(--accent);
+}
+.chiffre h2 { margin-top:14px; font-size:clamp(1.75rem, 3.6vw, 2.75rem); letter-spacing:-.03em; line-height:1.1; }
+.chiffre p {
+  margin:18px auto 0; max-width:38ch; color:var(--muted);
+  font-size:clamp(1.0625rem, 1.6vw, 1.3125rem); line-height:1.4;
+}
+.js .chiffre .zero, .js .chiffre h2, .js .chiffre p { opacity:0; }
+.js .chiffre.vu .zero { animation:materialise 1.6s var(--amorti) both; }
+.js .chiffre.vu h2 { animation:entre 1s var(--amorti) .5s both; }
+.js .chiffre.vu p { animation:entre 1s var(--amorti) .66s both; }
+@keyframes materialise {
+  from { opacity:0; transform:scale(.7); filter:blur(22px); }
+  to   { opacity:1; transform:none; filter:blur(0); }
+}
+
+/* ------------------------------ Les outils ------------------------------
+   Des tuiles, deux par deux, puis une pleine largeur. Le texte en haut,
+   l'écran réel en bas, coupé net par le bord de la tuile, comme posé
+   dans une vitrine. À son arrivée, l'écran monte dans sa tuile.
+   ---------------------------------------------------------------- */
+.outils { padding:0 0 22px; }
+.outils .tete { text-align:center; padding:0 22px 56px; }
+.outils .tete h2 { font-size:clamp(2.25rem, 5vw, 3.5rem); letter-spacing:-.035em; line-height:1.06; }
+.outils .tete .vers { display:block; }
+.outils .tete p { margin:14px auto 0; max-width:44ch; color:var(--muted); font-size:clamp(1.0625rem, 1.6vw, 1.3125rem); }
+.js .tete .vers, .js .tete p { opacity:0; }
+.js .tete.vu .vers:first-child { animation:entre 1s var(--amorti) both; }
+.js .tete.vu .vers:last-child { animation:entre 1s var(--amorti) .14s both; }
+.js .tete.vu p { animation:entre 1s var(--amorti) .3s both; }
+
+.tuiles { max-width:1080px; margin:0 auto; padding:0 22px; display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.tuile {
+  display:flex; flex-direction:column; align-items:center; overflow:hidden;
+  background:var(--bg2); border-radius:var(--tuile);
+  padding:52px 36px 0; text-align:center;
+}
+.tuile h3 { font-size:clamp(1.75rem, 3vw, 2.25rem); letter-spacing:-.03em; line-height:1.08; }
+.tuile p { margin:10px auto 0; max-width:30ch; color:var(--muted); font-size:1.0625rem; line-height:1.4; }
+.tuile.pleine { grid-column:1 / -1; }
+.tuile.pleine p { max-width:46ch; }
+
+/* L'écran est poussé en bas de la tuile ; ses coins du haut sont arrondis,
+   son bas est coupé par le bord. */
+.ecran { margin-top:auto; padding-top:36px; width:100%; }
+.cadre { overflow:hidden; border-radius:14px 14px 0 0; box-shadow:var(--ombre-ecran); background:#fff; }
+.cadre img { width:100%; height:auto; }
+.js .tuile .cadre { opacity:0; }
+.js .tuile.vu .cadre { animation:monte-ecran 1.15s var(--amorti) .12s both; }
+@keyframes monte-ecran { from { opacity:0; transform:translateY(70px); } to { opacity:1; transform:none; } }
+
+@media (max-width:760px) {
+  .tuiles { grid-template-columns:1fr; }
+  .tuile { padding-top:44px; }
+  /* La bande de Comparer garderait 80 px de haut : elle se recadre sur le
+     premier document plutôt que de rétrécir. */
+  .tuile.pleine .cadre { height:190px; }
+  .tuile.pleine .cadre img { height:100%; width:auto; max-width:none; }
+}
+
+/* --------------------------- La documentation --------------------------- */
+.aide { max-width:1080px; margin:0 auto; padding:0 22px 22px; }
+.aide .tuile { padding:72px 36px 76px; }
+.aide .tuile h3 { font-size:clamp(2rem, 4vw, 3rem); }
+.aide .tuile p { max-width:36ch; font-size:clamp(1.0625rem, 1.6vw, 1.3125rem); }
+.aide .gestes { margin-top:24px; }
+
+/* ------------------------------ Le pied ------------------------------ */
+footer { margin-top:80px; background:var(--bg2); padding:26px 0 40px; }
+footer p { font-size:.75rem; color:var(--muted); letter-spacing:0; line-height:1.5; }
+footer p + p { margin-top:8px; padding-top:10px; border-top:1px solid var(--card-brd); }
+footer a { color:var(--muted); }
+
+/* ------------------------ L'apparition au défilement ------------------------
+   Un bloc marqué « monte » s'élève de 28 px en devenant visible, une fois.
+   Sans JavaScript, la classe « js » manque et tout reste affiché. */
+.js .monte { opacity:0; transform:translateY(28px); transition:opacity 1s var(--amorti), transform 1s var(--amorti); }
+.js .monte.vu { opacity:1; transform:none; }
+
+/* ------------------------ Le défilement qui anime ------------------------
+   Là où le navigateur sait lier une animation au défilement : le titre
+   d'ouverture s'efface en montant, et la vidéo grandit en venant au centre.
+   Ailleurs, rien ne se passe et rien ne manque.
+   ---------------------------------------------------------------- */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ouverture > .large {
+      animation:s-efface linear both; animation-timeline:view(); animation-range:exit 0% exit 100%;
+    }
+    @keyframes s-efface { to { opacity:0; transform:translateY(-60px) scale(.96); } }
+    .video-bloc {
+      animation:s-agrandit linear both; animation-timeline:view(); animation-range:entry 0% cover 45%;
+    }
+    @keyframes s-agrandit { from { transform:scale(.9); } to { transform:scale(1); } }
+  }
+}
+
+/* --------------------------- La documentation ---------------------------
+   Elle suit la vitrine sur la même page, en sections. Une colonne à gauche,
+   le sommaire, reste à l'écran tant qu'on lit la documentation : collée sous
+   la barre du haut, elle ne se replie jamais derrière un bouton. Un sommaire
+   qu'il faut ouvrir pour savoir où l'on est n'est pas un sommaire.
+
+   Ses règles sont toutes rangées sous .docs, pour ne rien changer à la
+   vitrine. Ses couleurs propres s'ajoutent à celles de :root.
+   ---------------------------------------------------------------- */
+:root {
+  --card:#ffffff; --good:#34c759;
+  --chunk-bg:#f5f5f7; --chunk-brd:#e8e8ed;
+  --paper:0 0 0 1px rgba(0,0,0,.07), 0 2px 8px rgba(0,0,0,.07);
+  --r-btn:11px;
+  --col:288px; --haut:52px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --card:#1c1c1e; --good:#30d158;
+    --chunk-bg:#2c2c2e; --chunk-brd:#38383a;
+    --paper:0 0 0 1px rgba(0,0,0,.6), 0 2px 8px rgba(0,0,0,.5);
+  }
+}
+/* Une ancre sous la barre collée : sans cette marge, le titre visé
+   passerait dessous. */
+.docs [id] { scroll-margin-top:calc(var(--haut) + 18px); }
+
+.docs {
+  margin-top:80px; border-top:1px solid var(--card-brd);
+  display:grid; grid-template-columns:var(--col) minmax(0, 1fr);
+  line-height:1.5;
+}
+.docs h1, .docs h2, .docs h3 { letter-spacing:-.03em; line-height:1.12; font-weight:650; }
+.docs a { color:inherit; }
+
+.docs .cote {
+  position:sticky; top:var(--haut); align-self:start;
+  height:calc(100vh - var(--haut)); overflow-y:auto;
+  border-right:1px solid var(--card-brd); background:var(--bg1);
+  padding:22px 18px 40px;
+}
+.docs .recherche { position:relative; margin-bottom:26px; }
+.docs .recherche input {
+  width:100%; font:inherit; font-size:.9375rem; color:var(--text);
+  padding:10px 14px 10px 36px; border-radius:var(--r-btn);
+  border:1px solid var(--card-brd); background:var(--card);
+  transition:border-color .2s, box-shadow .2s;
+}
+.docs .recherche input::placeholder { color:var(--muted); }
+.docs .recherche input:focus {
+  outline:none; border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+/* La loupe est dessinée en deux traits : un rond et une queue. */
+.docs .loupe {
+  position:absolute; left:13px; top:50%; width:11px; height:11px; margin-top:-7px;
+  border:1.8px solid var(--muted); border-radius:50%; pointer-events:none;
+}
+.docs .loupe::after {
+  content:""; position:absolute; right:-5px; bottom:-4px; width:6px; height:1.8px;
+  background:var(--muted); transform:rotate(45deg); border-radius:2px;
+}
+.docs .titre-cote { font-size:.8125rem; color:var(--muted); font-weight:500; padding:0 10px; margin:0 0 8px; }
+.docs .groupe { margin-bottom:6px; }
+.docs .groupe > .tete {
+  width:100%; display:flex; align-items:center; justify-content:space-between; gap:10px;
+  font:inherit; font-size:.9375rem; font-weight:500; color:var(--text); text-align:left;
+  background:none; border:none; cursor:pointer;
+  padding:9px 10px; border-radius:8px; transition:background .18s;
+}
+.docs .groupe > .tete:hover { background:var(--chunk-bg); }
+.docs .groupe > .tete:focus-visible { outline:2px solid var(--accent); outline-offset:-2px; }
+.docs .chev {
+  flex:none; width:7px; height:7px; border-right:1.8px solid var(--muted); border-bottom:1.8px solid var(--muted);
+  transform:translateX(-2px) rotate(-45deg); transition:transform .28s var(--amorti);
+}
+.docs .groupe.ouvert .chev { transform:translateY(-2px) rotate(45deg); }
+.docs .groupe ul { list-style:none; overflow:hidden; max-height:0; transition:max-height .3s var(--amorti); }
+.docs .groupe.ouvert ul { max-height:620px; }
+.docs .groupe li a {
+  display:block; text-decoration:none; font-size:.9063rem; color:var(--muted);
+  padding:7px 10px 7px 22px; border-radius:8px; transition:color .18s, background .18s;
+}
+.docs .groupe li a:hover { color:var(--text); background:var(--chunk-bg); }
+.docs .groupe li a.actif { color:var(--accent); font-weight:500; background:var(--chunk-bg); }
+.docs .groupe li.cache { display:none; }
+
+/* --------------------------- La lecture --------------------------- */
+.docs .lecture { max-width:808px; padding:56px 48px 40px; min-width:0; overflow-wrap:break-word; hyphens:auto; -webkit-hyphens:auto; }
+.docs .lecture > h2 { font-size:clamp(2.1rem, 4.4vw, 3.1rem); }
+.docs .chapo { margin-top:16px; font-size:1.0625rem; color:var(--muted); max-width:62ch; }
+.docs .famille { margin-top:72px; padding-top:40px; border-top:1px solid var(--card-brd); }
+.docs .famille > h2 { font-size:clamp(1.75rem, 3.4vw, 2.375rem); }
+.docs .article { margin-top:56px; }
+.docs .article > h3 { font-size:1.625rem; }
+.docs .article > .chapo { margin-top:10px; }
+
+/* --------------------------- Les figures ---------------------------
+   Des schémas de mécanisme, jamais des copies d'écran : ils expliquent ce
+   qui se passe, et restent justes quand l'interface change. Aucune couleur
+   n'est écrite dans le SVG, tout passe par les classes, donc le clair et le
+   sombre suivent. */
+.docs .fig { margin:28px 0; }
+.docs .fig svg { display:block; width:100%; height:auto; max-width:560px; }
+.docs .fig figcaption { margin-top:11px; font-size:.875rem; color:var(--muted); max-width:58ch; }
+.docs .fig .papier { fill:var(--card); stroke:var(--card-brd); stroke-width:1; }
+.docs .fig .bloc { fill:var(--chunk-bg); stroke:var(--chunk-brd); stroke-width:1; }
+.docs .fig .trait { stroke:var(--muted); stroke-width:1.4; fill:none; }
+.docs .fig .fin { stroke:var(--card-brd); stroke-width:1; fill:none; }
+.docs .fig .encre { fill:var(--chunk-brd); }
+.docs .fig .vif { fill:var(--accent); }
+.docs .fig .vif-t { stroke:var(--accent); stroke-width:1.6; fill:none; }
+.docs .fig .bon { fill:var(--good); }
+.docs .fig .pointille { stroke-dasharray:4 4; }
+.docs .fig text { font-family:inherit; font-size:11.5px; fill:var(--muted); letter-spacing:0; }
+.docs .fig text.fort { fill:var(--text); font-weight:600; }
+.docs .fig text.bleu { fill:var(--accent); font-weight:600; }
+
+/* --------------------------- Le corps d'un article --------------------------- */
+.docs .corps { margin-top:28px; }
+.docs .corps h2 { font-size:1.25rem; margin:34px 0 12px; }
+.docs .corps h3 { font-size:1.0625rem; margin:24px 0 10px; }
+.docs .corps p { font-size:1rem; color:var(--muted); margin-bottom:14px; max-width:68ch; }
+.docs .corps b, .docs .corps strong { color:var(--text); font-weight:600; }
+.docs .corps ol, .docs .corps ul { margin:0 0 18px 0; padding-left:20px; display:grid; gap:9px; }
+.docs .corps li { font-size:1rem; color:var(--muted); max-width:66ch; }
+.docs .corps li::marker { color:var(--muted); }
+.docs .corps code {
+  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:.9em;
+  background:var(--chunk-bg); border:1px solid var(--chunk-brd); border-radius:5px;
+  padding:1px 6px; color:var(--text);
+}
+/* L'encadré sert à ce qui se retient : une limite, un piège, une conséquence. */
+.docs .note {
+  border-left:3px solid var(--accent); background:var(--chunk-bg);
+  padding:16px 20px; border-radius:0 var(--r-btn) var(--r-btn) 0; margin:22px 0;
+}
+.docs .note p { margin:0; color:var(--text); font-size:.9375rem; }
+.docs .note p + p { margin-top:10px; }
+.docs .note .quoi { font-weight:600; }
+.docs .note.limite { border-left-color:var(--muted); }
+
+.docs .rien { color:var(--muted); font-size:1rem; margin-top:34px; }
+.docs .rien b { color:var(--text); }
+.docs [hidden] { display:none !important; }
+
+/* --------------------------- Petits écrans ---------------------------
+   La colonne ne quitte jamais le bord gauche. Elle rétrécit par paliers
+   plutôt que de basculer ailleurs : savoir où l'on est dans la
+   documentation compte autant que lire l'article. */
+@media (max-width:1100px) { :root { --col:242px; } }
+@media (max-width:900px) {
+  :root { --col:210px; }
+  .docs .lecture { padding:40px 26px 32px; }
+}
+@media (max-width:720px) {
+  :root { --col:176px; }
+  .docs .cote { padding:16px 12px 30px; }
+  .docs .groupe > .tete { font-size:.875rem; padding:8px; }
+  .docs .groupe li a { font-size:.8438rem; padding:6px 8px 6px 16px; }
+  .docs .recherche input { font-size:.875rem; padding:9px 10px 9px 30px; }
+  .docs .loupe { left:10px; }
+  .docs .lecture { padding:32px 18px 28px; }
+  .docs .lecture > h2 { font-size:1.75rem; }
+  .docs .famille > h2 { font-size:1.5rem; }
+  .docs .article > h3 { font-size:1.25rem; }
+  .docs .corps ol, .docs .corps ul { padding-left:16px; }
+}
+
+/* ------------------------------ Mouvement réduit ------------------------------
+   Les déplacements disparaissent, les fondus restent, au même moment et
+   dans le même ordre : seules les images clés sont redéfinies ici. La
+   vidéo ne part pas d'elle-même ; elle s'offre avec ses commandes. Le
+   sommaire de la documentation s'ouvre sans glisser.
+   ---------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior:auto; }
+  .docs .groupe ul, .docs .chev, .docs .groupe li a, .docs .groupe > .tete { transition:none; }
+  .js .monte { transform:none; transition:opacity 1s var(--amorti); }
+  .pilule:active { transform:none; }
+  @keyframes entre { from { opacity:0; } to { opacity:1; } }
+  @keyframes pose { from { opacity:0; } to { opacity:1; } }
+  @keyframes materialise { from { opacity:0; filter:blur(14px); } to { opacity:1; filter:blur(0); } }
+  @keyframes monte-ecran { from { opacity:0; } to { opacity:1; } }
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="large">
+    <a class="marque" href="#"><svg class="signe" viewBox="78.9 78.9 354.2 354.2" aria-hidden="true"><g stroke-linejoin="round" stroke-width="24"><path class="p1" d="M90.9 129.1L236.9 129.1L382.9 275.1L382.9 421.1L90.9 421.1Z"/><path class="p2" d="M275.1 90.9L421.1 90.9L421.1 236.9Z"/></g></svg>Split PDF</a>
+    <nav class="nav-liens">
+      <a class="replie" href="#outils">Fonctionnalités</a>
+      <a href="#documentation">Documentation</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <section class="ouverture">
+    <div class="large">
+      <img class="icone entre" style="--i:0" src="images/icone.svg" width="76" height="76" alt="">
+      <p class="produit entre" style="--i:0">Split PDF</p>
+      <h1 class="entre" style="--i:1">Vos PDF ne quittent pas votre ordinateur.</h1>
+      <p class="sous entre" style="--i:2">Découpez, réorganisez, corrigez et numérotez-les directement dans votre navigateur.</p>
+      <div class="gestes entre" style="--i:3">
+        <a class="lien" href="#outils">En savoir plus<span>&#8250;</span></a>
+        <a class="lien" href="#documentation">Lire la documentation<span>&#8250;</span></a>
+      </div>
+    </div>
+
+    <div class="video-bloc">
+      <div class="video-cadre">
+        <video src="images/ouverture.mp4" poster="images/ouverture-attente.jpg" width="1440" height="1044"
+               autoplay muted loop playsinline preload="auto"
+               aria-label="Un document est déposé dans l'application, ses pages apparaissent en miniatures, puis une page est saisie et déplacée."></video>
+      </div>
+      <p class="note">L'application réelle, enregistrée à l'écran, sur un document de démonstration.</p>
+    </div>
+  </section>
+
+  <section class="chiffre rev">
+    <div class="large">
+      <span class="zero">0</span>
+      <h2>fichier envoyé sur un serveur.</h2>
+      <p>Tout se passe sur votre ordinateur. Pas de compte, pas d'abonnement, pas de publicité.</p>
+    </div>
+  </section>
+
+  <section class="outils" id="outils">
+    <div class="tete rev">
+      <h2><span class="vers">Tout se fait</span> <span class="vers">au même endroit.</span></h2>
+      <p>Organisez, corrigez, numérotez et comparez sur un seul document, puis exportez une seule fois.</p>
+    </div>
+    <div class="tuiles">
+      <div class="tuile rev monte">
+        <h3>Organiser</h3>
+        <p>Déplacez, pivotez et retirez des pages d'un geste.</p>
+        <div class="ecran"><div class="cadre">
+          <img src="images/organiser.jpg" width="1000" height="714" loading="lazy" decoding="async"
+               alt="La grille des pages dans Organiser, avec le bandeau qui récapitule deux pages retirées, une page déplacée et une correction.">
+        </div></div>
+      </div>
+      <div class="tuile rev monte" data-decal="120">
+        <h3>Corriger</h3>
+        <p>Cliquez une ligne de texte et réécrivez-la, dans la police du document.</p>
+        <div class="ecran"><div class="cadre">
+          <img src="images/corriger.jpg" width="980" height="700" loading="lazy" decoding="async"
+               alt="Une page ouverte en grand, le titre sélectionné dans le panneau de correction, avec ses réglages de couleur, de corps et de police.">
+        </div></div>
+      </div>
+      <div class="tuile rev monte">
+        <h3>Numéroter</h3>
+        <p>Choisissez le format et le coin. Un repère montre où tombera chaque numéro.</p>
+        <div class="ecran"><div class="cadre">
+          <img src="images/numeroter.jpg" width="1000" height="714" loading="lazy" decoding="async"
+               alt="La barre de numérotation, format « 7 sur 25 », et un repère bleu au bas de chaque page de la grille.">
+        </div></div>
+      </div>
+      <div class="tuile rev monte" data-decal="120">
+        <h3>Exporter</h3>
+        <p>Un seul PDF, plusieurs fichiers sous une taille limite, ou un par document.</p>
+        <div class="ecran"><div class="cadre">
+          <img src="images/exporter.jpg" width="800" height="688" loading="lazy" decoding="async"
+               alt="Le panneau d'export : ce document, tout fusionner ou un fichier chacun, et le découpage du PDF sous une taille, en parts ou toutes les N pages.">
+        </div></div>
+      </div>
+      <div class="tuile pleine rev monte">
+        <h3>Comparer</h3>
+        <p>Mettez deux versions face à face : chaque page dit si elle est identique à son vis-à-vis.</p>
+        <div class="ecran"><div class="cadre">
+          <img src="images/comparer.jpg" width="1920" height="500" loading="lazy" decoding="async"
+               alt="Deux versions d'un même dossier côte à côte, les pages de l'une encadrées en vert, celles de l'autre en orange.">
+        </div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="aide">
+    <div class="tuile rev monte">
+      <h3>Une question ?</h3>
+      <p>Guides pas à pas, fonctionnement détaillé et limites connues.</p>
+      <div class="gestes">
+        <a class="lien" href="#documentation">Lire la documentation<span>&#8250;</span></a>
+        <a class="lien" href="#doc-prise-en-main">Prise en main<span>&#8250;</span></a>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<section class="docs" id="documentation" aria-label="Documentation">
+  <aside class="cote">
+    <div class="recherche">
+      <span class="loupe" aria-hidden="true"></span>
+      <input type="search" id="q" placeholder="Rechercher" aria-label="Rechercher dans la documentation" autocomplete="off">
+    </div>
+    <p class="titre-cote">Documentation</p>
+    <nav id="nav" aria-label="Sommaire de la documentation"></nav>
+  </aside>
+  <div class="lecture" id="lecture">
+    <h2>Documentation</h2>
+    <p class="chapo">Comment se servir de Split PDF, et comment il travaille. Tout tient dans une page web qui ne transmet aucun de vos documents.</p>
+    <p class="rien" id="rien" hidden></p>
+    <noscript><p class="chapo">Cette partie a besoin de JavaScript pour afficher ses articles.</p></noscript>
+  </div>
+</section>
+
+<footer>
+  <div class="large">
+    <p>Split PDF fonctionne entièrement dans votre navigateur. Une connexion est nécessaire au premier chargement pour télécharger les outils de lecture ; vos documents, eux, ne sont jamais transmis.</p>
+    <p>Gratuit, sans compte, sans publicité. Les images de cette page montrent un document de démonstration fictif. <a href="#documentation">Documentation</a></p>
+  </div>
+</footer>
+
+<script>
+/* ----------------------------------------------------------------
+   L'arrivée des blocs : un bloc marqué « rev » reçoit la classe « vu »
+   quand il entre dans l'écran, une seule fois, et le CSS fait le reste.
+   data-decal retarde la tuile de droite d'une même rangée. Sans
+   observateur, tout est révélé d'emblée.
+   ---------------------------------------------------------------- */
+(function () {
+  var blocs = document.querySelectorAll(".rev");
+  if (!("IntersectionObserver" in window)) {
+    for (var i = 0; i < blocs.length; i++) blocs[i].classList.add("vu");
+    return;
+  }
+  var obs = new IntersectionObserver(function (entrees) {
+    entrees.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var el = e.target;
+      obs.unobserve(el);
+      var decal = parseInt(el.getAttribute("data-decal") || "0", 10);
+      if (decal > 0) setTimeout(function () { el.classList.add("vu"); }, decal);
+      else el.classList.add("vu");
+    });
+  }, { threshold: 0.22, rootMargin: "0px 0px -6% 0px" });
+  for (var j = 0; j < blocs.length; j++) obs.observe(blocs[j]);
+})();
+
+/* ----------------------------------------------------------------
+   La vidéo d'ouverture. En mouvement réduit, elle ne part pas seule :
+   on l'arrête et on lui rend ses commandes. Sinon, elle se fond en fin de
+   tour pour que la boucle ne saute pas, et ne joue que lorsqu'elle est à
+   l'écran, ce qui épargne la batterie de qui lit plus bas.
+   ---------------------------------------------------------------- */
+(function () {
+  var v = document.querySelector(".video-cadre video");
+  if (!v) return;
+  var reduit = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  if (reduit) {
+    v.removeAttribute("autoplay");
+    v.autoplay = false;
+    v.pause();
+    v.controls = true;
+    return;
+  }
+  v.addEventListener("timeupdate", function () {
+    if (!v.duration) return;
+    v.classList.toggle("fondu", v.duration - v.currentTime < 0.45);
+  });
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver(function (e) {
+      if (e[0].isIntersecting) {
+        var p = v.play();
+        if (p && p.catch) p.catch(function () {});
+      } else {
+        v.pause();
+      }
+    }, { threshold: 0.1 }).observe(v);
+  }
+})();
+
+/* ----------------------------------------------------------------
+   La documentation. Un tableau de familles, chacune avec ses articles.
+   Ce qui est écrit ici décrit la version publiée, la 4.11 : les
+   libellés cités sont ceux de son interface.
+   ---------------------------------------------------------------- */
+const FAMILLES = [
+  {
+    id: "prise-en-main",
+    nom: "Prise en main",
+    vig: "v1",
+    chapo: "L'essentiel pour exporter un premier document.",
+    articles: [
+      {
+        id: "ouvrir",
+        titre: "Ouvrir l'application",
+        resume: "Une page web, rien à installer, et la possibilité de la garder sur son disque.",
+        html: `
+          <p>L'application est une page web. Cliquez sur <b>Ouvrir l'application</b> et elle s'affiche : il n'y a rien à installer, aucun compte à créer, aucune autorisation à donner.</p>
+          <p>Elle fonctionne dans Safari, Chrome, Firefox et Edge dans leurs versions récentes. Elle n'a pas été pensée pour un téléphone : la grille de pages et les barres d'outils demandent un écran d'ordinateur.</p>
+          <h2>La garder sur son disque</h2>
+          <p>La page entière tient dans un seul fichier. Enregistrez-la <b>(⌘S ou Ctrl+S)</b> et vous obtenez un fichier HTML que vous pouvez ouvrir plus tard par un double-clic, sans passer par internet, et copier sur une clé.</p>
+          <div class="note">
+            <p><span class="quoi">À savoir.</span> La première ouverture télécharge les outils qui lisent et réécrivent les PDF. Une fois la page ouverte, le reste du travail se fait sur votre machine.</p>
+          </div>
+        `
+      },
+      {
+        id: "deposer",
+        titre: "Déposer un document",
+        resume: "Glisser un PDF, ou plusieurs, et ce qui se passe à ce moment.",
+        html: `
+          <p>Faites glisser un PDF depuis votre bureau vers la page, ou cliquez la zone de dépôt pour le choisir dans le Finder. Le document s'ouvre et ses pages apparaissent en miniatures.</p>
+          <p>Vous pouvez en déposer plusieurs. <b>Chaque document ouvre son propre onglet</b> en haut de la page, avec sa grille, ses réglages et son historique. Les pages de deux documents ne se mélangent jamais par accident : c'est au moment d'exporter que vous décidez s'ils sortent ensemble ou séparément.</p>
+          <h2>Les images aussi</h2>
+          <p>Une image JPEG ou PNG déposée devient une page. Il n'y a pas d'outil séparé pour ça : elle entre dans le document comme le reste, et se déplace, se pivote et s'exporte de la même façon.</p>
+          <div class="note">
+            <p><span class="quoi">Rien ne part.</span> Le fichier est lu par le navigateur et gardé dans la mémoire de votre machine. Il n'est envoyé nulle part, et rien n'est enregistré sur votre disque tant que vous n'exportez pas.</p>
+          </div>
+        `
+      },
+      {
+        id: "les-temps",
+        titre: "Organiser, corriger, numéroter, comparer",
+        resume: "Les quatre onglets de travail, ce que fait chacun, et pourquoi leur ordre est libre.",
+        html: `
+          <p>La colonne de gauche propose quatre onglets de travail. Ce ne sont pas des étapes à suivre dans l'ordre : ce sont quatre façons de regarder le même document, et vous passez de l'une à l'autre autant de fois que nécessaire.</p>
+          <h2>Organiser</h2>
+          <p>Toutes les pages en miniatures. On les déplace à la souris, on en fait pivoter une ou tout le document, on en retire, on en insère. C'est aussi là qu'on saisit des plages de pages et qu'on rogne les marges.</p>
+          <h2>Corriger</h2>
+          <p>Une page s'ouvre en grand, on clique une ligne de texte et on la réécrit. L'ancien texte est retiré du fichier.</p>
+          <h2>Numéroter</h2>
+          <p>Le réglage de la pagination, avec un repère posé sur chaque page pour voir où le numéro tombera avant de l'appliquer.</p>
+          <h2>Comparer</h2>
+          <p>De deux à six documents mis face à face, pour savoir lesquels sont identiques et sur quelles pages les autres s'écartent.</p>
+          <div class="note">
+            <p><span class="quoi">Exporter n'est pas un cinquième onglet.</span> C'est un bouton, présent dans chacune des quatre barres d'outils, parce qu'on peut vouloir sortir un fichier à n'importe quel moment.</p>
+          </div>
+        `
+      },
+      {
+        id: "exporter",
+        titre: "Exporter un document",
+        resume: "Les formes de sortie, et le choix entre fusionner et sortir un fichier par document.",
+        html: `
+          <p>Le bouton <b>Exporter</b> ouvre une fenêtre qui pose deux questions : sous quelle forme, et pour quels documents.</p>
+          <h2>La forme</h2>
+          <ul>
+            <li><b>Un seul PDF</b> : le document complet, tel qu'il est à l'écran.</li>
+            <li><b>Un PDF par page</b> : autant de fichiers que de pages, plus un ZIP qui les regroupe.</li>
+            <li><b>Découpé par taille</b> : des morceaux qui tiennent chacun sous une limite réglable, 29 Mo par défaut.</li>
+            <li><b>Découpé en parts égales</b> : deux, trois ou quatre fichiers de même longueur.</li>
+            <li><b>Images</b> : une image par page, résolution au choix, avec un ZIP groupé.</li>
+            <li><b>Markdown</b> : le texte du document, dans l'ordre de lecture.</li>
+          </ul>
+          <h2>Le lot</h2>
+          <p>Quand plusieurs documents sont ouverts, le sélecteur choisit entre <b>Fusionner</b>, qui les met bout à bout dans l'ordre des onglets, et <b>Un par un</b>, qui les traite séparément. Une case décide si la sortie porte sur tous les documents ou seulement celui que vous regardez ; elle arrive décochée, pour que sortir tout le monde reste un geste voulu.</p>
+          <div class="note">
+            <p><span class="quoi">Le moment où le fichier se fabrique.</span> Jusque-là, rien n'a été réécrit. C'est l'export qui reconstruit le PDF, une seule fois, avec la numérotation appliquée au passage.</p>
+          </div>
+        `
+      },
+      {
+        id: "annuler",
+        titre: "Annuler et gérer plusieurs documents",
+        resume: "L'historique par document, les onglets, et ce qui se perd en fermant.",
+        html: `
+          <p>Le bouton <b>Annuler</b>, à gauche de la barre d'organiser, revient en arrière opération par opération. L'historique appartient au document : annuler dans un onglet ne touche pas aux autres.</p>
+          <p>Il en va de même pour les réglages. La numérotation, le nom des fichiers de sortie, la compression sont propres à chaque document, ce qui permet d'en préparer plusieurs différemment avant de tout sortir d'un coup.</p>
+          <h2>Fermer un document</h2>
+          <p>La croix d'un onglet ferme le document. Comme rien n'est enregistré ailleurs que dans la page, <b>le travail en cours est perdu</b> : exportez avant de fermer, ou avant de quitter le navigateur.</p>
+          <div class="note limite">
+            <p><span class="quoi">Il n'y a pas de sauvegarde automatique.</span> C'est la conséquence directe du fait que rien ne sort de votre machine : il n'existe aucun serveur où garder un brouillon. Le fichier exporté est la seule trace durable.</p>
+          </div>
+        `
+      }
+    ]
+  },
+
+  {
+    id: "gestes",
+    nom: "Guides pratiques",
+    vig: "v2",
+    chapo: "Les opérations les plus fréquentes, étape par étape.",
+    articles: [
+      {
+        id: "trop-lourd",
+        titre: "Envoyer un PDF trop lourd par mail",
+        resume: "Découper sous une limite de taille, ou alléger les images sans découper.",
+        html: `
+          <p>Deux chemins, selon que vous acceptez de recevoir plusieurs fichiers ou non.</p>
+          <h2>Découper</h2>
+          <ol>
+            <li>Déposez le document.</li>
+            <li>Cliquez sur <b>Exporter</b>.</li>
+            <li>Choisissez <b>Découpé par taille</b>. La limite est posée à 29 Mo, baissez-la si votre messagerie est plus stricte.</li>
+            <li>Vous récupérez plusieurs fichiers, et un ZIP qui les regroupe.</li>
+          </ol>
+          <p>Chaque morceau est rempli au plus près de la limite, et non découpé au jugé : le nombre de fichiers est le plus petit possible.</p>
+          <h2>Alléger</h2>
+          <p>Si le poids vient des images, et c'est presque toujours le cas, la compression des images intégrées réduit le document sans le couper. Deux forces sont proposées, avec le poids visé annoncé avant de lancer.</p>
+          <div class="note limite">
+            <p><span class="quoi">Une page peut dépasser à elle seule.</span> Un plan très lourd sort alors dans son propre fichier, signalé comme dépassant la limite. Aucun découpage ne peut faire mieux : la page est indivisible.</p>
+          </div>
+        `
+      },
+      {
+        id: "extraire",
+        titre: "Extraire ou retirer des pages",
+        resume: "La saisie de plages, et les deux boutons qui en font des sens opposés.",
+        html: `
+          <p>Dans <b>Organiser</b>, la barre porte un champ de saisie. On y écrit les pages visées, séparées par des virgules, avec un tiret pour une plage : <code>1, 4-7, 12</code>.</p>
+          <ol>
+            <li><b>Ne garder que ça</b> conserve ces pages et retire toutes les autres.</li>
+            <li>Le bouton rouge juste à côté fait l'inverse : il retire ces pages et garde le reste.</li>
+          </ol>
+          <p>Les deux opérations s'annulent. Rien n'est détruit dans votre fichier d'origine, qui n'est jamais modifié.</p>
+          <p>Pour sortir une plage dans son propre fichier sans toucher au document, <b>Extraire</b> ouvre directement cette sortie depuis la barre d'organiser.</p>
+        `
+      },
+      {
+        id: "reunir",
+        titre: "Réunir plusieurs documents",
+        resume: "Mettre bout à bout, ou glisser un document au milieu d'un autre.",
+        html: `
+          <p>Deux gestes différents, souvent confondus.</p>
+          <h2>Bout à bout</h2>
+          <ol>
+            <li>Déposez le premier document, puis le second. Chacun ouvre son onglet.</li>
+            <li>Rangez les onglets dans l'ordre voulu en les faisant glisser.</li>
+            <li>Cliquez sur <b>Exporter</b> et choisissez <b>Fusionner</b>.</li>
+          </ol>
+          <p>Les documents sortent dans l'ordre des onglets, en un seul PDF.</p>
+          <figure class="fig">
+            <svg viewBox="0 0 360 140" aria-hidden="true" focusable="false"><text x="8" y="14" class="fort">Fusionner</text><rect class="papier" x="8" y="22" width="26" height="34" rx="3"/><text x="21" y="44" text-anchor="middle">A</text><rect class="papier" x="38" y="22" width="26" height="34" rx="3"/><text x="51" y="44" text-anchor="middle">A</text><rect class="papier" x="68" y="22" width="26" height="34" rx="3"/><text x="81" y="44" text-anchor="middle">A</text><rect class="bloc" x="104" y="22" width="26" height="34" rx="3"/><text x="117" y="44" text-anchor="middle">B</text><rect class="bloc" x="134" y="22" width="26" height="34" rx="3"/><text x="147" y="44" text-anchor="middle">B</text><path class="trait" d="M176 39 H208"/><path class="trait" d="M201 35 l7 4 l-7 4"/><rect class="papier" x="218" y="22" width="26" height="34" rx="3"/><text x="231" y="44" text-anchor="middle">A</text><rect class="papier" x="248" y="22" width="26" height="34" rx="3"/><text x="261" y="44" text-anchor="middle">A</text><rect class="papier" x="278" y="22" width="26" height="34" rx="3"/><text x="291" y="44" text-anchor="middle">A</text><rect class="bloc" x="308" y="22" width="26" height="34" rx="3"/><text x="321" y="44" text-anchor="middle">B</text><rect class="bloc" x="338" y="22" width="26" height="34" rx="3"/><text x="351" y="44" text-anchor="middle">B</text><text x="8" y="86" class="fort">Insérer</text><rect class="papier" x="8" y="94" width="26" height="34" rx="3"/><text x="21" y="116" text-anchor="middle">A</text><rect class="papier" x="38" y="94" width="26" height="34" rx="3"/><text x="51" y="116" text-anchor="middle">A</text><rect class="papier" x="68" y="94" width="26" height="34" rx="3"/><text x="81" y="116" text-anchor="middle">A</text><rect class="vif-t" x="66" y="90" width="4" height="42" rx="2" fill="none" stroke-width="3"/><path class="trait" d="M176 111 H208"/><path class="trait" d="M201 107 l7 4 l-7 4"/><rect class="papier" x="218" y="94" width="26" height="34" rx="3"/><text x="231" y="116" text-anchor="middle">A</text><rect class="bloc" x="248" y="94" width="26" height="34" rx="3"/><text x="261" y="116" text-anchor="middle">B</text><rect class="papier" x="278" y="94" width="26" height="34" rx="3"/><text x="291" y="116" text-anchor="middle">A</text><rect class="papier" x="308" y="94" width="26" height="34" rx="3"/><text x="321" y="116" text-anchor="middle">A</text></svg>
+            <figcaption>Deux gestes différents : mettre les documents bout à bout à l'export, ou glisser l'un dans l'autre à une position choisie.</figcaption>
+          </figure>
+          <h2>Au milieu</h2>
+          <p>Pour insérer un document entre deux pages d'un autre, passez par <b>Insérer</b>, dans la barre d'organiser : il demande la position, et accepte aussi bien un PDF qu'une page vierge.</p>
+          <div class="note">
+            <p><span class="quoi">Un PDF glissé depuis le Finder</span> peut aussi être déposé directement entre deux onglets : il prend la place où vous l'avez lâché.</p>
+          </div>
+        `
+      },
+      {
+        id: "numeroter",
+        titre: "Numéroter les pages",
+        resume: "La position, le format, et le contrôle qui évite de poser un numéro sur du texte.",
+        html: `
+          <ol>
+            <li>Ouvrez <b>Numéroter</b> et allumez l'interrupteur : tant qu'il est éteint, aucun numéro ne partira à l'export.</li>
+            <li>Le pavé de neuf cases dit où le numéro se pose. La case centrale est neutralisée : on ne pagine pas au milieu d'une page.</li>
+            <li>Choisissez le format : <code>7</code>, <code>7 sur 25</code>, ou un format personnalisé où <code>{n}</code> devient le numéro et <code>{total}</code> le dernier.</li>
+            <li>Un repère montre le résultat sur chaque page de la grille, à l'endroit et à la taille réelle.</li>
+          </ol>
+          
+          <figure class="fig">
+            <svg viewBox="0 0 440 146" aria-hidden="true" focusable="false"><rect class="bloc" x="8" y="8" width="50" height="38" rx="6"/><rect class="bloc" x="66" y="8" width="50" height="38" rx="6"/><rect class="bloc" x="124" y="8" width="50" height="38" rx="6"/><rect class="bloc" x="8" y="54" width="50" height="38" rx="6"/><rect class="bloc" x="66" y="54" width="50" height="38" rx="6"/><path class="fin" d="M76 63 L106 83 M106 63 L76 83"/><rect class="bloc" x="124" y="54" width="50" height="38" rx="6"/><rect class="bloc" x="8" y="100" width="50" height="38" rx="6"/><rect class="bloc" x="66" y="100" width="50" height="38" rx="6"/><rect class="bloc" x="124" y="100" width="50" height="38" rx="6"/><rect class="vif" x="154" y="126" width="12" height="4" rx="2"/><text x="196" y="60">la case centrale est neutralisée :</text><text x="196" y="76">on ne pagine pas au milieu d'une page</text><text x="196" y="106" class="bleu">le coin choisi porte le numéro</text></svg>
+            <figcaption>Les neuf positions, les mêmes dans les deux modes de réglage.</figcaption>
+          </figure>
+          <h2>Les réglages fins</h2>
+          <p>Derrière <b>Plus de réglages</b> : la taille, la marge au millimètre, le niveau de gris, la police et son style, la page de départ et le numéro de départ. Chaque réglage porte une valeur conseillée qu'un clic applique.</p>
+          <h2>Le contrôle des chevauchements</h2>
+          <p>Un contrôle liste les pages où le numéro tomberait sur du texte existant. Sa portée exacte est décrite dans <a href="#art/chevauchements">le contrôle des chevauchements</a> : il voit le texte, et lui seul.</p>
+        `
+      },
+      {
+        id: "corriger",
+        titre: "Corriger une ligne de texte",
+        resume: "Remplacer un mot dans un PDF dont on n'a plus la source.",
+        html: `
+          <ol>
+            <li>Ouvrez <b>Corriger</b> et cliquez la page à reprendre : elle s'affiche en grand.</li>
+            <li>Cliquez la ligne fautive. Elle se détache et un panneau s'ouvre.</li>
+            <li>Écrivez le texte qui doit la remplacer. L'aperçu montre le résultat dans la police du document.</li>
+            <li>Validez. La page corrigée porte une marque dans la grille.</li>
+          </ol>
+          <p>L'ancien texte est <b>retiré du flux de contenu</b>, et non recouvert d'un rectangle blanc : une recherche dans le document ne le retrouvera pas, et un copier-coller ne le fera pas réapparaître.</p>
+          <div class="note limite">
+            <p><span class="quoi">Quand la police ne suit pas.</span> Certaines polices intégrées ne contiennent que les caractères déjà utilisés dans le document. Si votre correction en demande un qui manque, l'application le dit et retombe sur un masquage, plutôt que de sortir un texte tronqué. Le détail est dans <a href="#art/polices">la correction et les polices</a>.</p>
+          </div>
+        `
+      },
+      {
+        id: "comparer",
+        titre: "Comparer deux versions",
+        resume: "Savoir si deux fichiers sont identiques, et sinon, sur quelles pages ils divergent.",
+        html: `
+          <ol>
+            <li>Déposez les documents à comparer, de deux à six.</li>
+            <li>Ouvrez <b>Comparer</b>. Les documents s'affichent en miniatures, cochez ceux qui entrent dans la comparaison.</li>
+            <li>Lancez.</li>
+          </ol>
+          <p>La comparaison se fait <b>paire par paire</b>, et non contre un document de référence : aucun n'est le bon, c'est vous qui jugez. Trois verdicts sont possibles pour une paire : identiques octet pour octet, même contenu dans des fichiers différents, ou différents sur un certain nombre de pages.</p>
+          <p>Les documents jumeaux prennent une couleur de groupe, et chacun reçoit un rang, seul repère fiable quand plusieurs fichiers portent le même nom. Les listes nomment les pages dont le texte a changé et celles dont le dessin a changé.</p>
+          <div class="note">
+            <p><span class="quoi">Ce qui est comparé.</span> Les fichiers tels qu'ils ont été déposés, et non le travail en cours dans les onglets.</p>
+          </div>
+        `
+      },
+      {
+        id: "rogner",
+        titre: "Rogner les marges",
+        resume: "Reprendre le cadrage d'une page, ou de tout un document, sans rien perdre.",
+        html: `
+          <p>Sous chaque miniature, un bouton ouvre la page en grand avec un cadre à huit poignées. On tire les bords, on valide. Un dépliant <b>tout rogner</b> applique quatre marges en millimètres à l'ensemble du document.</p>
+          <div class="note">
+            <p><span class="quoi">Le rognage masque, il ne supprime pas.</span> Ce qui sort du cadre reste dans le fichier, simplement hors de la zone affichée et imprimée. C'est le comportement normal du format PDF, et c'est écrit à l'écran : ne comptez pas dessus pour faire disparaître une information confidentielle.</p>
+            <p>Pour retirer réellement du texte, c'est <a href="#art/corriger">Corriger</a> qu'il faut employer.</p>
+          </div>
+          <p>La numérotation se cale sur le cadre visible : un numéro posé sur une page rognée reste à l'intérieur de ce qu'on voit.</p>
+        `
+      }
+    ]
+  },
+
+  {
+    id: "detail",
+    nom: "Fonctionnement détaillé",
+    vig: "v3",
+    chapo: "Comment l'application travaille, et pourquoi elle est construite ainsi.",
+    articles: [
+      {
+        id: "document-de-travail",
+        titre: "Le document de travail",
+        resume: "Pourquoi déplacer une page est instantané, et ce que cela implique.",
+        html: `
+          <p>Déposer un PDF ne le décode pas. L'application garde ses octets d'origine et construit à côté une <b>liste de pages</b> : chaque entrée dit de quel fichier source elle vient, quel est son numéro là-bas, et quelle rotation lui a été appliquée ici.</p>
+          <figure class="fig">
+            <svg viewBox="0 0 500 142" aria-hidden="true" focusable="false"><rect class="papier" x="8" y="34" width="60" height="76" rx="4"/><rect class="encre" x="18" y="46" width="40" height="3" rx="1.5"/><rect class="encre" x="18" y="55" width="30" height="3" rx="1.5"/><rect class="encre" x="18" y="64" width="40" height="3" rx="1.5"/><text x="38" y="126" text-anchor="middle">le fichier déposé</text><path class="trait" d="M78 72 H112"/><path class="trait" d="M105 68 l7 4 l-7 4"/><rect class="bloc" x="122" y="26" width="256" height="92" rx="10"/><text x="250" y="20" text-anchor="middle" class="fort">la liste de pages</text><rect class="papier" x="140" y="44" width="42" height="56" rx="3"/><text x="161" y="76" text-anchor="middle">1</text><rect class="papier" x="196" y="44" width="42" height="56" rx="3"/><text x="217" y="76" text-anchor="middle">3</text><rect class="papier" x="252" y="44" width="42" height="56" rx="3"/><text x="273" y="76" text-anchor="middle">2</text><rect class="papier" x="308" y="44" width="42" height="56" rx="3"/><text x="329" y="76" text-anchor="middle">4</text><text x="250" y="134" text-anchor="middle">réordonner, pivoter, retirer : rien n'est réécrit</text><path class="trait" d="M388 72 H422"/><path class="trait" d="M415 68 l7 4 l-7 4"/><rect class="papier" x="432" y="34" width="60" height="76" rx="4"/><rect class="vif" x="442" y="46" width="40" height="3" rx="1.5"/><rect class="vif" x="442" y="55" width="30" height="3" rx="1.5"/><rect class="vif" x="442" y="64" width="40" height="3" rx="1.5"/><text x="462" y="126" text-anchor="middle" class="bleu">à l'export</text></svg>
+            <figcaption>Le fichier d'origine n'est jamais modifié. Tout le travail vit dans une liste qui pointe vers lui, et le PDF n'est fabriqué qu'une fois, à la sortie.</figcaption>
+          </figure>
+          <p>Déplacer une page réordonne cette liste. La pivoter change un nombre. En retirer une la sort du tableau. <b>Rien de tout cela ne touche au PDF</b>, qui n'est pas réécrit une seule fois pendant que vous travaillez.</p>
+          <h2>La conséquence</h2>
+          <p>Tout répond immédiatement, y compris sur un document de plusieurs centaines de pages, parce qu'il n'y a rien à recalculer. Les miniatures déjà rendues sont réutilisées.</p>
+          <p>Le PDF n'est fabriqué qu'à l'export, en une seule passe : les pages sont copiées depuis leurs fichiers sources, la numérotation est appliquée, le fichier est sérialisé.</p>
+          <div class="note">
+            <p><span class="quoi">Un piège évité.</span> Copier les pages une par une depuis un même fichier source duplique les ressources qu'elles partagent, polices et fonds, et peut tripler le poids du document. Un seul appel par fichier source y met fin. C'est le genre de détail qui ne se voit qu'en pesant le résultat.</p>
+          </div>
+        `
+      },
+      {
+        id: "decoupage",
+        titre: "Pourquoi découper par taille est difficile",
+        resume: "On ne connaît le poids d'un PDF qu'après l'avoir fabriqué. Trois algorithmes, dont deux mauvais.",
+        html: `
+          <p>Le problème tient en une phrase : <b>on ne connaît le poids réel d'un PDF qu'après l'avoir sérialisé</b>. Tout ce qui précède est une estimation, et les estimations se trompent.</p>
+          <h2>Ce qui ne marche pas</h2>
+          <p><b>Ajouter les pages une à une</b> en refabriquant le fichier à chaque ajout donne le bon résultat, mais le coût croît avec le carré du nombre de pages : c'est inutilisable au-delà de quelques dizaines.</p>
+          <p><b>Mesurer chaque page isolément puis additionner</b> est rapide et faux. Des pages qui partagent une police, un fond ou un calque comptent cette ressource autant de fois qu'il y a de pages : l'estimation gonfle et le découpage se déclenche bien trop tôt.</p>
+          <h2>Ce qui est retenu</h2>
+          <p>Pour chaque morceau, on cherche le plus grand nombre de pages qui tient sous la limite, en mesurant le morceau réellement généré. Un sondage exponentiel, 1 puis 2 puis 4 puis 8 pages, encadre la coupe, puis une dichotomie la précise. Quelques fabrications par morceau suffisent, et chaque morceau est rempli au ras de la limite.</p>
+          <figure class="fig">
+            <svg viewBox="0 0 500 128" aria-hidden="true" focusable="false"><line class="trait pointille" x1="430" y1="8" x2="430" y2="118"/><text x="436" y="16" class="fort">limite</text><rect class="bloc" x="8" y="26" width="422" height="17" rx="4"/><rect class="vif" x="8" y="26" width="414" height="17" rx="4" opacity=".82"/><text x="14" y="38">morceau 1</text><rect class="bloc" x="8" y="50" width="422" height="17" rx="4"/><rect class="vif" x="8" y="50" width="408" height="17" rx="4" opacity=".82"/><text x="14" y="62">morceau 2</text><rect class="bloc" x="8" y="74" width="422" height="17" rx="4"/><rect class="vif" x="8" y="74" width="419" height="17" rx="4" opacity=".82"/><text x="14" y="86">morceau 3</text><rect class="bloc" x="8" y="98" width="422" height="17" rx="4"/><rect class="vif" x="8" y="98" width="196" height="17" rx="4" opacity=".82"/><text x="208" y="110">reste</text></svg>
+            <figcaption>Chaque morceau est rempli au plus près de la limite en mesurant le fichier réellement fabriqué. Une estimation, elle, découpe trop tôt et multiplie les fichiers.</figcaption>
+          </figure>
+          <div class="note limite">
+            <p><span class="quoi">Le cas irréductible.</span> Une page qui dépasse à elle seule la limite sort seule, et c'est signalé. Aucun algorithme ne peut faire mieux : une page ne se coupe pas en deux.</p>
+          </div>
+        `
+      },
+      {
+        id: "rotation",
+        titre: "La numérotation et la rotation des pages",
+        resume: "Pourquoi un numéro posé naïvement en bas à gauche atterrit couché sur le côté.",
+        html: `
+          <p>Une page PDF porte un attribut de rotation. Ce que vous voyez en bas de l'écran n'est pas le bas du repère interne de la page : une page scannée de travers puis redressée est stockée dans son orientation d'origine, avec un quart de tour appliqué à l'affichage.</p>
+          <p>Poser un numéro en bas à gauche du repère interne le fait donc atterrir sur le côté, et couché.</p>
+          <figure class="fig">
+            <svg viewBox="0 0 420 170" aria-hidden="true" focusable="false"><text x="70" y="14" text-anchor="middle" class="fort">dans le repère interne</text><rect class="papier" x="24" y="26" width="92" height="116" rx="4"/><rect class="encre" x="36" y="40" width="68" height="3" rx="1.5"/><rect class="encre" x="36" y="49" width="52" height="3" rx="1.5"/><text x="104" y="128" text-anchor="middle" transform="rotate(-90 104 128)">7</text><text x="70" y="160" text-anchor="middle">le numéro part sur le côté, couché</text><path class="trait" d="M150 84 H190"/><path class="trait" d="M183 80 l7 4 l-7 4"/><text x="330" y="14" text-anchor="middle" class="fort">dans le repère affiché</text><rect class="papier" x="284" y="26" width="92" height="116" rx="4"/><rect class="encre" x="296" y="40" width="68" height="3" rx="1.5"/><rect class="encre" x="296" y="49" width="52" height="3" rx="1.5"/><rect class="vif-t" x="340" y="118" width="26" height="16" rx="3"/><text x="353" y="130" text-anchor="middle" class="bleu">7</text><text x="330" y="160" text-anchor="middle">la position est convertie, le texte pivoté</text></svg>
+            <figcaption>Une page peut porter un quart de tour appliqué à l'affichage. Le bas de l'écran n'est alors pas le bas de la page, et un numéro posé sans conversion sort couché.</figcaption>
+          </figure>
+          <h2>Ce que fait l'application</h2>
+          <p>La position est calculée dans l'espace tel qu'il s'affiche, puis convertie vers l'espace interne de la page selon sa rotation, et le texte est pivoté d'autant. Les décalages de la zone de papier, qui ne commence pas toujours à l'origine du repère, sont pris en compte au passage.</p>
+          <div class="note">
+            <p><span class="quoi">Un second piège.</span> Chaque fabrication repart des octets d'origine du fichier. Sans cela, deux exports successifs empileraient deux numérotations sur les mêmes pages.</p>
+          </div>
+        `
+      },
+      {
+        id: "polices",
+        titre: "La correction et les polices",
+        resume: "Trois chemins pour réécrire une ligne, et le repli quand aucun ne convient.",
+        html: `
+          <p>Réécrire une ligne dans un PDF suppose de disposer de la police avec laquelle elle a été composée, et des largeurs exactes de chaque caractère. Le document ne les fournit pas toujours.</p>
+          <h2>Les chemins, dans l'ordre d'essai</h2>
+          <ol>
+            <li><b>Dans le flux</b> : la police est intégrée au document et réutilisable. Le texte est réécrit avec elle, le rendu est identique au reste de la page.</li>
+            <li><b>Largeurs complétées</b> : la police est là mais il manque les largeurs de certains caractères. Elles sont reprises d'une police jumelle, celle dont les métriques correspondent.</li>
+            <li><b>Masquage</b> : quand rien de tout cela n'est possible, la zone est couverte à la couleur du fond échantillonné et le texte est reposé par-dessus dans une police standard.</li>
+          </ol>
+          <p>Le chemin retenu est annoncé après chaque correction, plutôt que laissé à deviner.</p>
+          <figure class="fig">
+            <svg viewBox="0 0 500 156" aria-hidden="true" focusable="false"><rect class="bloc" x="8" y="22" width="228" height="32" rx="7"/><text x="20" y="42">La police est intégrée et réutilisable</text><path class="trait" d="M244 38 H274"/><path class="trait" d="M267 34 l7 4 l-7 4"/><rect class="vif-t" x="286" y="22" width="206" height="32" rx="7"/><text x="298" y="42" class="bleu">Réécriture dans le flux</text><path class="fin" d="M122 54 V66"/><rect class="bloc" x="8" y="66" width="228" height="32" rx="7"/><text x="20" y="86">Il manque les largeurs de certains signes</text><path class="trait" d="M244 82 H274"/><path class="trait" d="M267 78 l7 4 l-7 4"/><rect class="vif-t" x="286" y="66" width="206" height="32" rx="7"/><text x="298" y="86" class="bleu">Largeurs complétées par une jumelle</text><path class="fin" d="M122 98 V110"/><rect class="bloc" x="8" y="110" width="228" height="32" rx="7"/><text x="20" y="130">Aucun des deux n'est possible</text><path class="trait" d="M244 126 H274"/><path class="trait" d="M267 122 l7 4 l-7 4"/><rect class="bloc" x="286" y="110" width="206" height="32" rx="7"/><text x="298" y="130" class="">Masquage, puis texte reposé</text></svg>
+            <figcaption>Les chemins sont essayés dans cet ordre. Le masquage n'est pas un échec : c'est le seul choix qui ne produit ni texte tronqué ni blanc à la place d'un signe manquant.</figcaption>
+          </figure>
+          <div class="note limite">
+            <p><span class="quoi">Pourquoi le masquage existe encore.</span> Une police de marque intégrée ne contient souvent que les caractères déjà employés dans le document. Si votre correction en réclame un autre, le forcer produirait un texte tronqué ou des blancs. Retomber sur le masque est le choix le plus honnête.</p>
+          </div>
+        `
+      },
+      {
+        id: "nettete",
+        titre: "La netteté des aperçus",
+        resume: "Quatre facteurs se multiplient, et le plus important n'est pas celui qu'on croit.",
+        html: `
+          <p>La question revient sous une autre forme à chaque fois : pourquoi une miniature est-elle floue, et est-ce un problème de compression ? Ce n'en est presque jamais un.</p>
+          <ol>
+            <li><b>La taille d'affichage.</b> Le facteur dominant, et le plus oublié. Une page A4 affichée sur 116 pixels de large ne dispose que d'un cinquième de pixel par point typographique. Aucun réglage ne rattrape cela, seul un agrandissement de la case le fait.</li>
+            <li><b>La définition de l'écran.</b> Un dessin fait à sa taille d'affichage n'a, sur un écran Retina, que la moitié des pixels de l'écran.</li>
+            <li><b>Le facteur d'agrandissement.</b> Si une vue doit doubler de taille, il faut avoir dessiné au double dès le départ.</li>
+            <li><b>Le suréchantillonnage.</b> Dessiner une fois et demie à deux fois trop grand, puis laisser le navigateur réduire, lisse mieux qu'un dessin direct à la bonne taille.</li>
+          </ol>
+          
+          <figure class="fig">
+            <svg viewBox="0 0 478 120" aria-hidden="true" focusable="false"><rect class="bloc" x="8" y="24" width="102" height="52" rx="8"/><text x="59" y="46" text-anchor="middle">taille</text><text x="59" y="60" text-anchor="middle">d'affichage</text><text x="118" y="55" text-anchor="middle" class="fort">×</text><rect class="bloc" x="126" y="24" width="102" height="52" rx="8"/><text x="177" y="46" text-anchor="middle">définition</text><text x="177" y="60" text-anchor="middle">de l'écran</text><text x="236" y="55" text-anchor="middle" class="fort">×</text><rect class="bloc" x="244" y="24" width="102" height="52" rx="8"/><text x="295" y="46" text-anchor="middle">agrandissement</text><text x="354" y="55" text-anchor="middle" class="fort">×</text><rect class="bloc" x="362" y="24" width="102" height="52" rx="8"/><text x="413" y="46" text-anchor="middle">suréchan-</text><text x="413" y="60" text-anchor="middle">tillonnage</text><path class="fin" d="M8 92 H470"/><text x="239" y="110" text-anchor="middle" class="bleu">la résolution de rendu</text></svg>
+            <figcaption>Les quatre facteurs se multiplient. Le premier pèse le plus lourd, et aucun réglage de compression ne rattrape une case trop petite.</figcaption>
+          </figure>
+          <h2>Ce qui est compressé, et ce qui ne l'est pas</h2>
+          <p>L'aperçu de numérotation est un dessin affiché tel quel : <b>aucune compression n'entre en jeu</b>. Les miniatures de la grille, gardées en centaines d'exemplaires, passent par une image en JPEG de haute qualité ; la version agrandie, rendue à la demande et une seule à la fois, est en PNG sans perte.</p>
+        `
+      },
+      {
+        id: "markdown",
+        titre: "L'export Markdown",
+        resume: "Retrouver le texte dans l'ordre de lecture, colonnes comprises, et ce qui est volontairement laissé de côté.",
+        html: `
+          <p>Un PDF ne contient pas de texte au sens d'un traitement de texte : il contient des fragments posés à des coordonnées. Reconstituer une lecture suppose de deviner ce que la mise en page voulait dire.</p>
+          <h2>Ce qui est reconstitué</h2>
+          <ul>
+            <li>L'ordre de lecture, <b>colonnes comprises</b>.</li>
+            <li>Les titres, déduits de la numérotation, de la taille et de la casse.</li>
+            <li>Les listes avec leurs niveaux, les liens, le gras et l'italique lus sur le nom de la police.</li>
+            <li>Les en-têtes, pieds de page et numéros de page, qui sont retirés.</li>
+          </ul>
+          
+          <figure class="fig">
+            <svg viewBox="0 0 380 144" aria-hidden="true" focusable="false"><rect class="papier" x="8" y="10" width="150" height="124" rx="4"/><rect class="encre" x="20" y="26" width="56" height="3.5" rx="1.75"/><rect class="encre" x="20" y="39" width="56" height="3.5" rx="1.75"/><rect class="encre" x="20" y="52" width="56" height="3.5" rx="1.75"/><rect class="encre" x="20" y="65" width="56" height="3.5" rx="1.75"/><rect class="encre" x="20" y="78" width="56" height="3.5" rx="1.75"/><rect class="encre" x="90" y="26" width="56" height="3.5" rx="1.75"/><rect class="encre" x="90" y="39" width="56" height="3.5" rx="1.75"/><rect class="encre" x="90" y="52" width="56" height="3.5" rx="1.75"/><rect class="encre" x="90" y="65" width="56" height="3.5" rx="1.75"/><rect class="encre" x="90" y="78" width="56" height="3.5" rx="1.75"/><text x="48" y="112" text-anchor="middle" class="bleu">1</text><text x="118" y="112" text-anchor="middle" class="bleu">2</text><path class="vif-t" d="M76 92 C 84 92, 82 26, 90 26"/><path class="trait" d="M172 72 H206"/><path class="trait" d="M199 68 l7 4 l-7 4"/><rect class="bloc" x="216" y="10" width="150" height="124" rx="4"/><rect class="encre" x="228" y="26" width="92" height="3.5" rx="1.75"/><rect class="encre" x="228" y="38" width="126" height="3.5" rx="1.75"/><rect class="encre" x="228" y="50" width="126" height="3.5" rx="1.75"/><rect class="encre" x="228" y="62" width="92" height="3.5" rx="1.75"/><rect class="encre" x="228" y="74" width="126" height="3.5" rx="1.75"/><rect class="encre" x="228" y="86" width="126" height="3.5" rx="1.75"/><rect class="encre" x="228" y="98" width="92" height="3.5" rx="1.75"/><rect class="encre" x="228" y="110" width="126" height="3.5" rx="1.75"/><rect class="encre" x="228" y="122" width="126" height="3.5" rx="1.75"/><text x="291" y="126" text-anchor="middle">un seul fil</text></svg>
+            <figcaption>Un PDF ne contient pas de paragraphes, mais des fragments posés à des coordonnées. L'ordre de lecture se reconstitue, colonnes comprises.</figcaption>
+          </figure>
+          <h2>Ce qui ne l'est pas</h2>
+          <p>Les tableaux sortent en texte préformaté, et c'est annoncé : un tableau reconstruit de travers est pire que pas de tableau du tout. Les figures sont rendues par leur titre, leur source et leurs paires libellé-valeur, les graduations d'axes étant jetées.</p>
+          <p>Une case permet d'extraire en plus les images du document dans un ZIP, chacune référencée à sa place dans le texte. Un logo répété n'en sort qu'une fois.</p>
+        `
+      }
+    ]
+  },
+
+  {
+    id: "savoir",
+    nom: "Limites et confidentialité",
+    vig: "v4",
+    chapo: "Ce qui circule, ce qui ne circule pas, et ce que l'application ne fait pas.",
+    articles: [
+      {
+        id: "confidentialite",
+        titre: "Confidentialité des documents",
+        resume: "Ce qui sort de votre machine, ce qui n'en sort pas, et comment le vérifier.",
+        html: `
+          <p><b>Aucun document déposé ne quitte votre navigateur.</b> Il n'existe pas de serveur auquel l'envoyer : l'application est une page, et une page seule.</p>
+          <p>Ce qui circule, dans l'autre sens, ce sont les bibliothèques dont la page a besoin pour lire et réécrire les PDF, téléchargées depuis un réseau de distribution public à la première ouverture. Ce sont des programmes qui descendent vers vous.</p>
+          <figure class="fig">
+            <svg viewBox="0 0 480 118" aria-hidden="true" focusable="false"><rect class="bloc" x="8" y="22" width="150" height="86" rx="12"/><text x="83" y="60" text-anchor="middle" class="fort">le réseau</text><text x="83" y="76" text-anchor="middle">bibliothèques</text><rect class="papier" x="322" y="22" width="150" height="86" rx="12"/><text x="397" y="60" text-anchor="middle" class="fort">votre machine</text><text x="397" y="76" text-anchor="middle">vos documents</text><path class="trait" d="M172 46 H308"/><path class="trait" d="M301 42 l7 4 l-7 4"/><text x="240" y="38" text-anchor="middle">elles descendent une fois</text><path class="trait" d="M308 84 H186"/><path class="trait" d="M193 80 l-7 4 l7 4"/><path class="trait" d="M240 74 l16 20 M256 74 l-16 20"/><text x="240" y="108" text-anchor="middle">rien ne remonte</text></svg>
+            <figcaption>Le seul échange est le téléchargement initial des bibliothèques. Il se vérifie dans l'onglet réseau de votre navigateur : après lui, plus rien ne part.</figcaption>
+          </figure>
+          <h2>Ce qui n'est pas fait</h2>
+          <ul>
+            <li>Aucun compte, aucune identification.</li>
+            <li>Aucune mesure d'audience, aucun traceur, aucune publicité.</li>
+            <li>Aucun enregistrement de ce que vous ouvrez.</li>
+          </ul>
+          <h2>Le vérifier</h2>
+          <p>Ouvrez l'inspecteur de votre navigateur, onglet réseau, et travaillez : vous verrez le chargement initial des bibliothèques, et plus rien ensuite. C'est la seule preuve qui vaille, et elle est à votre portée.</p>
+        `
+      },
+      {
+        id: "internet",
+        titre: "Ce qui nécessite internet",
+        resume: "Ce qui est chargé, quand, et ce qui se passe si le réseau manque.",
+        html: `
+          <p>Quatre bibliothèques, dont une seule est toujours chargée.</p>
+          <ul>
+            <li><b>pdf-lib</b>, chargée systématiquement : elle lit et réécrit les PDF.</li>
+            <li><b>pdf.js</b>, chargée dès qu'il faut regarder une page : miniatures, extraction de texte, export en images.</li>
+            <li><b>fflate</b>, chargée seulement au moment de fabriquer un ZIP.</li>
+            <li><b>fontkit</b>, chargée seulement quand la numérotation ou la correction doit réutiliser une police intégrée au document.</li>
+          </ul>
+          <p>S'y ajoute le vocabulaire du compteur de tokens, téléchargé au premier décompte. Sans réseau, le compteur retombe sur une estimation et le dit.</p>
+          <h2>Si le chargement échoue</h2>
+          <p>Un second réseau de distribution prend le relais du premier. Si les deux sont injoignables, un bandeau l'annonce dans la page, la navigation reste utilisable, et chaque fonction explique pourquoi elle ne peut pas travailler. Vous ne resterez pas devant un écran vide.</p>
+        `
+      },
+      {
+        id: "chevauchements",
+        titre: "Limites du contrôle des chevauchements",
+        resume: "Il voit le texte. Il ne voit ni les images, ni les traits, ni les trames.",
+        html: `
+          <p>Avant de poser une numérotation, l'application compare la place du futur numéro à celle de chaque fragment de texte de la page, et liste celles où les deux se rencontrent.</p>
+          <figure class="fig">
+            <svg viewBox="0 0 500 158" aria-hidden="true" focusable="false"><rect class="papier" x="8" y="10" width="180" height="138" rx="4"/><rect class="encre" x="22" y="26" width="150" height="3.5" rx="1.75"/><rect class="encre" x="22" y="37" width="128" height="3.5" rx="1.75"/><rect class="vif-t" x="16" y="19" width="162" height="28" rx="4"/><rect class="bloc" x="22" y="60" width="152" height="54" rx="3"/><path class="fin" d="M22 114 L174 60 M22 60 L174 114"/><rect class="trait pointille" x="16" y="54" width="164" height="66" rx="4" fill="none"/><text x="206" y="37" class="bleu">vu : le texte</text><text x="206" y="53">la boîte de chaque fragment est comparée</text><text x="206" y="88">pas vu : une image, un trait, une trame,</text><text x="206" y="104">un cartouche vectoriel</text><rect class="encre" x="150" y="128" width="22" height="12" rx="2"/><text x="206" y="140">le numéro tombe ici</text></svg>
+            <figcaption>Le contrôle compare le futur numéro aux fragments de texte, et à eux seuls. Sur un document surtout fait de dessins, il passera à côté de l'essentiel.</figcaption>
+          </figure>
+          <div class="note limite">
+            <p><span class="quoi">Seul le texte est vu.</span> Un numéro qui tombe sur une image, un trait, une trame ou un cartouche vectoriel ne sera pas signalé. Sur un jeu de plans, largement fait de vecteurs et d'images, le contrôle passera à côté de beaucoup de cas.</p>
+            <p>C'est un filet de sécurité sur des documents textuels, pas une garantie. Le repère posé sur chaque page de la grille, lui, montre la vérité : regardez-le.</p>
+          </div>
+          <p>Une version plus récente mesure l'encre réellement peinte sous le numéro et nomme ce qu'il y a dessous, texte, image ou dessin. Elle lève une partie de cette limite.</p>
+        `
+      },
+      {
+        id: "limites",
+        titre: "Ce que l'application ne sait pas faire",
+        resume: "Trois absences assumées, et ce qui reste possible malgré elles.",
+        html: `
+          <ul>
+            <li><b>Lire un document scanné.</b> Il n'y a pas de reconnaissance de caractères, et il n'y en aura pas : un scan est une image, son texte n'existe pas en tant que texte. Corriger et exporter en Markdown n'ont donc rien à se mettre sous la dent.</li>
+            <li><b>Signer électroniquement.</b> Rien n'est prévu pour apposer ou vérifier une signature.</li>
+            <li><b>Remplir un formulaire PDF.</b> Les champs de formulaire ne sont pas gérés.</li>
+          </ul>
+          <p>Un scan se découpe, se pivote, se réordonne, se rogne, se numérote et s'exporte comme n'importe quel autre document : c'est seulement son texte qui reste hors de portée.</p>
+          <div class="note">
+            <p><span class="quoi">Une contrainte de fond.</span> Tout le travail se fait dans la mémoire de votre machine. C'est elle qui pose la limite de taille, et non un quota décidé ailleurs.</p>
+          </div>
+        `
+      },
+      {
+        id: "versions",
+        titre: "Les versions",
+        resume: "Pourquoi chaque évolution porte un numéro et un fichier distinct.",
+        html: `
+          <p>Chaque évolution donne un <b>nouveau fichier</b>, jamais une modification de la version précédente. Le numéro apparaît dans le titre de l'onglet et sur une pastille à côté du logo.</p>
+          <p>Le chiffre du milieu monte quand une fonction apparaît ou qu'un comportement change ; le premier change quand le modèle de l'application change ; le troisième, quand il existe, signale une réparation qui n'ajoute rien.</p>
+          <p>La conséquence pratique : on peut toujours revenir à ce qui marchait, et comparer deux versions côte à côte. Savoir quel fichier on exécute vaut mieux qu'un doublon économisé.</p>
+          <div class="note">
+            <p><span class="quoi">Cette documentation décrit la version 4.11.</span>, celle qui est publiée ici. Une version plus récente peut différer sur des détails d'interface.</p>
+          </div>
+        `
+      }
+    ]
+  }
+];
+
+/* ----------------------------------------------------------------
+   Le rendu de la documentation. Toutes les familles et tous les articles
+   à la suite, chacun avec son ancre, #doc-<id>, que le sommaire vise et
+   que l'on peut partager. Les liens d'avant la fusion, #fam/<id> et
+   #art/<id>, mènent encore à leur section.
+   ---------------------------------------------------------------- */
+(function () {
+  const lecture = document.getElementById("lecture");
+  const nav = document.getElementById("nav");
+  const champ = document.getElementById("q");
+  const rien = document.getElementById("rien");
+  if (!lecture || !nav || !champ) return;
+
+  function echappe(s) {
+    return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+  function texteBrut(html) {
+    const d = document.createElement("div");
+    d.innerHTML = html;
+    return (d.textContent || "").toLowerCase();
+  }
+
+  /* Les sections. */
+  lecture.insertAdjacentHTML("beforeend", FAMILLES.map(f =>
+    '<section class="famille" id="doc-' + f.id + '" data-fam="' + f.id + '">' +
+      '<h2>' + echappe(f.nom) + '</h2>' +
+      '<p class="chapo">' + echappe(f.chapo) + '</p>' +
+      f.articles.map(a =>
+        '<article class="article" id="doc-' + a.id + '" data-art="' + a.id + '">' +
+          '<h3>' + echappe(a.titre) + '</h3>' +
+          '<p class="chapo">' + echappe(a.resume) + '</p>' +
+          '<div class="corps">' + a.html.replace(/href="#(?:art|fam)\//g, 'href="#doc-') + '</div>' +
+        '</article>').join("") +
+    '</section>').join(""));
+
+  /* Le sommaire : une famille par groupe, qui s'ouvre au clic. */
+  nav.innerHTML = FAMILLES.map(f =>
+    '<div class="groupe" data-fam="' + f.id + '">' +
+      '<button class="tete" type="button" aria-expanded="false">' + echappe(f.nom) +
+        '<span class="chev" aria-hidden="true"></span></button>' +
+      '<ul>' + f.articles.map(a =>
+        '<li data-art="' + a.id + '"><a href="#doc-' + a.id + '">' + echappe(a.titre) + '</a></li>').join("") +
+      '</ul></div>').join("");
+  function ouvrir(groupe, o) {
+    groupe.classList.toggle("ouvert", o);
+    groupe.querySelector(".tete").setAttribute("aria-expanded", o ? "true" : "false");
+  }
+  nav.querySelectorAll(".tete").forEach(b => {
+    b.addEventListener("click", () => ouvrir(b.parentElement, !b.parentElement.classList.contains("ouvert")));
+  });
+
+  /* L'article lu est marqué dans le sommaire, et sa famille s'y ouvre. */
+  function marquer(id) {
+    nav.querySelectorAll("li a").forEach(a => a.classList.toggle("actif", a.getAttribute("href") === "#doc-" + id));
+    const li = nav.querySelector('li[data-art="' + id + '"]');
+    if (!li) return;
+    const g = li.closest(".groupe");
+    nav.querySelectorAll(".groupe").forEach(x => { if (x !== g && !champ.value.trim()) ouvrir(x, false); });
+    ouvrir(g, true);
+  }
+  if ("IntersectionObserver" in window) {
+    const obs = new IntersectionObserver(entrees => {
+      entrees.forEach(e => { if (e.isIntersecting) marquer(e.target.dataset.art); });
+    }, { rootMargin: "-20% 0px -70% 0px" });
+    lecture.querySelectorAll(".article").forEach(a => obs.observe(a));
+  }
+
+  /* La recherche ne garde que les articles qui contiennent le mot, dans la
+     lecture comme dans le sommaire. */
+  const plats = {};
+  FAMILLES.forEach(f => f.articles.forEach(a => {
+    plats[a.id] = (a.titre + " " + a.resume + " " + texteBrut(a.html)).toLowerCase();
+  }));
+  function filtrer() {
+    const t = champ.value.toLowerCase().trim();
+    let n = 0;
+    lecture.querySelectorAll(".article").forEach(a => {
+      const ok = !t || plats[a.dataset.art].indexOf(t) !== -1;
+      a.hidden = !ok;
+      if (ok) n++;
+      const li = nav.querySelector('li[data-art="' + a.dataset.art + '"]');
+      if (li) li.classList.toggle("cache", !ok);
+    });
+    lecture.querySelectorAll(".famille").forEach(f => {
+      const vus = f.querySelectorAll(".article:not([hidden])").length;
+      f.hidden = !vus;
+      const g = nav.querySelector('.groupe[data-fam="' + f.dataset.fam + '"]');
+      if (g) { g.hidden = !vus; if (t) ouvrir(g, !!vus); }
+    });
+    rien.hidden = !!n || !t;
+    if (!n && t) rien.innerHTML = 'Aucun article ne parle de <b>' + echappe(champ.value.trim()) +
+      '</b>. Essayez un mot de l\'interface, par exemple numéroter, fusionner ou police.';
+  }
+  let minuteur = null;
+  champ.addEventListener("input", () => { clearTimeout(minuteur); minuteur = setTimeout(filtrer, 140); });
+
+  /* Les raccourcis de recherche, les mêmes que dans l'application. Ils
+     amènent d'abord la documentation à l'écran. */
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && document.activeElement === champ) { champ.blur(); }
+    if ((e.key === "/" && document.activeElement !== champ) ||
+        (e.key.toLowerCase() === "k" && (e.metaKey || e.ctrlKey))) {
+      e.preventDefault();
+      document.getElementById("documentation").scrollIntoView();
+      champ.focus(); champ.select();
+    }
+  });
+
+  /* Les anciens liens : #fam/<id> et #art/<id>, ceux de documentation.html. */
+  function ancienLien() {
+    const h = decodeURIComponent(location.hash.replace(/^#/, ""));
+    const m = /^(fam|art)\/(.+)$/.exec(h);
+    if (!m) return;
+    const cible = document.getElementById("doc-" + m[2]);
+    if (cible) { history.replaceState(null, "", "#doc-" + m[2]); cible.scrollIntoView(); }
+  }
+  window.addEventListener("hashchange", ancienLien);
+  ancienLien();
+})();
+</script>
+</body>
+</html>
